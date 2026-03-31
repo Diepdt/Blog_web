@@ -1,0 +1,17 @@
+{
+  "name": "comment-service",
+  "version": "1.0.0",
+  "description": "Comment and interaction microservice for Blog Platform",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.7.0",
+    "node-fetch": "^2.7.0"
+  }
+}

@@ -1,45 +1,44 @@
-# Service A
+# User Service (Service A)
 
-> Rename this to match your actual service name (e.g., `user-service`, `order-service`).
+> Microservice quản lý người dùng và xác thực cho Blog Platform.
 
 ## Overview
 
-Describe the responsibility of this service:
-- What business domain does it cover?
-- What data does it own?
-- What operations does it expose?
+- **Domain**: User management & Authentication
+- **Data owned**: Users (username, email, password, profile)
+- **Operations**: Register, Login, Get/Update profile
 
 ## Tech Stack
 
-| Component  | Choice             |
-|------------|--------------------|
-| Language   | *(e.g., Python, Node.js, Java, Go, C#)* |
-| Framework  | *(e.g., FastAPI, Express, Spring Boot)*  |
-| Database   | *(e.g., PostgreSQL, MongoDB, MySQL)*     |
+| Component  | Choice           |
+|------------|------------------|
+| Language   | Node.js 20       |
+| Framework  | Express 4        |
+| Database   | MongoDB 7        |
+| Auth       | JWT + bcryptjs   |
 
 ## API Endpoints
 
-| Method | Endpoint      | Description          |
-|--------|---------------|----------------------|
-| GET    | `/`           | Health check         |
-| GET    | `/items`      | List all items       |
-| POST   | `/items`      | Create a new item    |
-| ...    | ...           | ...                  |
+| Method | Endpoint         | Description              | Auth Required |
+|--------|------------------|--------------------------|:------------:|
+| GET    | `/health`        | Health check             | ❌ |
+| POST   | `/auth/register` | Register new user        | ❌ |
+| POST   | `/auth/login`    | Login → JWT token        | ❌ |
+| GET    | `/users/me`      | Get current user profile | ✅ |
+| GET    | `/users/:id`     | Get user profile (public)| ❌ |
+| PUT    | `/users/me`      | Update profile           | ✅ |
 
 > Full API specification: [`docs/api-specs/service-a.yaml`](../../docs/api-specs/service-a.yaml)
 
-## Running Locally
+## Running
 
 ```bash
 # From project root
 docker compose up service-a --build
 
-# Or run standalone (adapt to your stack)
+# Or standalone
 cd src/
-# npm install && npm start
-# pip install -r requirements.txt && uvicorn main:app
-# go run main.go
-# dotnet run
+npm install && npm start
 ```
 
 ## Project Structure
@@ -47,25 +46,43 @@ cd src/
 ```
 service-a/
 ├── Dockerfile
+├── package.json
 ├── readme.md
-└── src/           # Your source code goes here
+└── src/
+    ├── index.js              # Express server + routes
+    ├── models/
+    │   └── User.js           # Mongoose User model
+    └── middleware/
+        └── auth.js           # JWT authentication middleware
 ```
 
 ## Environment Variables
 
-| Variable   | Description         | Default   |
-|------------|---------------------|-----------|
-| `DB_HOST`  | Database hostname   | localhost |
-| `DB_PORT`  | Database port       | 5432      |
+| Variable     | Description           | Default                          |
+|--------------|-----------------------|----------------------------------|
+| `MONGO_URI`  | MongoDB connection    | `mongodb://user-db:27017/userdb` |
+| `JWT_SECRET` | Secret key for JWT    | `blog-platform-secret-key`       |
+| `PORT`       | Server port           | `5000`                           |
+
+## Inter-service Communication
+
+This service is called by:
+- **Post Service** — `GET /users/:id` to get author info
+- **Comment Service** — `GET /users/:id` to get commenter info
 
 ## Testing
 
-Describe how to run tests for this service:
-
 ```bash
-# Example:
-# npm test
-# pytest
-# go test ./...
-# dotnet test
+# Health check
+curl http://localhost:5001/health
+
+# Register
+curl -X POST http://localhost:5001/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"username":"testuser","email":"test@test.com","password":"123456"}'
+
+# Login
+curl -X POST http://localhost:5001/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@test.com","password":"123456"}'
 ```

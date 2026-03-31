@@ -1,42 +1,78 @@
-# Service B
+# Post Service (Service B)
 
-> Rename this to match your actual service name (e.g., `product-service`, `payment-service`).
+> Microservice quản lý bài viết blog cho Blog Platform.
 
 ## Overview
 
-Describe the responsibility of this service:
-- What business domain does it cover?
-- What data does it own?
-- What operations does it expose?
+- **Domain**: Blog post management
+- **Data owned**: Posts (title, content, category, tags)
+- **Operations**: CRUD posts, filter by category, search, pagination
 
 ## Tech Stack
 
-| Component  | Choice             |
-|------------|--------------------|
-| Language   | *(e.g., Python, Node.js, Java, Go, C#)* |
-| Framework  | *(e.g., FastAPI, Express, Spring Boot)*  |
-| Database   | *(e.g., PostgreSQL, MongoDB, MySQL)*     |
+| Component  | Choice           |
+|------------|------------------|
+| Language   | Node.js 20       |
+| Framework  | Express 4        |
+| Database   | MongoDB 7        |
 
 ## API Endpoints
 
-| Method | Endpoint      | Description          |
-|--------|---------------|----------------------|
-| GET    | `/`           | Health check         |
-| GET    | `/resources`  | List all resources   |
-| POST   | `/resources`  | Create a resource    |
-| ...    | ...           | ...                  |
+| Method | Endpoint              | Description                 | Auth Required |
+|--------|-----------------------|-----------------------------|:------------:|
+| GET    | `/health`             | Health check                | ❌ |
+| GET    | `/posts`              | List posts (paginated)      | ❌ |
+| GET    | `/posts/:id`          | Get single post             | ❌ |
+| POST   | `/posts`              | Create new post             | ✅ |
+| PUT    | `/posts/:id`          | Update post (author only)   | ✅ |
+| DELETE | `/posts/:id`          | Delete post (author only)   | ✅ |
+| GET    | `/posts/user/:userId` | Get posts by user           | ❌ |
+| GET    | `/categories`         | List all categories         | ❌ |
+
+### Query Parameters for `GET /posts`
+
+| Param      | Type   | Description                |
+|------------|--------|----------------------------|
+| `page`     | number | Page number (default: 1)   |
+| `limit`    | number | Items per page (default: 10)|
+| `category` | string | Filter by category         |
+| `authorId` | string | Filter by author           |
+| `search`   | string | Full-text search           |
 
 > Full API specification: [`docs/api-specs/service-b.yaml`](../../docs/api-specs/service-b.yaml)
 
-## Running Locally
+## Running
 
 ```bash
-# From project root
 docker compose up service-b --build
 ```
 
-## Testing
+## Project Structure
 
-```bash
-# Add your test commands here
 ```
+service-b/
+├── Dockerfile
+├── package.json
+├── readme.md
+└── src/
+    ├── index.js              # Express server + routes
+    └── models/
+        └── Post.js           # Mongoose Post model
+```
+
+## Environment Variables
+
+| Variable           | Description                    | Default                          |
+|--------------------|--------------------------------|----------------------------------|
+| `MONGO_URI`        | MongoDB connection             | `mongodb://post-db:27017/postdb` |
+| `JWT_SECRET`       | Secret key for JWT             | `blog-platform-secret-key`       |
+| `USER_SERVICE_URL` | User service URL (inter-service)| `http://service-a:5000`         |
+| `PORT`             | Server port                    | `5000`                           |
+
+## Inter-service Communication
+
+- **Calls User Service** — `GET /users/:id` to enrich posts with author info (displayName, avatar)
+
+## Categories
+
+`technology`, `lifestyle`, `travel`, `food`, `health`, `education`, `entertainment`, `other`
