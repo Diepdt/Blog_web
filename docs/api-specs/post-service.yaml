@@ -1,0 +1,547 @@
+# ============================================
+# Post Service (Service B) — OpenAPI 3.0
+# ============================================
+openapi: 3.0.3
+info:
+  title: Post Service API
+  description: |
+    ## Tổng quan
+
+    **Post Service (Service B)** là một trong ba microservice cốt lõi của hệ thống Blog Platform,
+    chịu trách nhiệm toàn bộ vòng đời của bài viết blog: tạo, đọc, cập nhật và xóa (CRUD).
+
+    ## Vị trí trong kiến trúc
+
+    ```
+    Frontend (3000) → API Gateway (8080) → Post Service (5002) → MongoDB (post-db)
+                                                ↕ inter-service
+                                         User Service (5001)
+    ```
+
+    Service B **không chia sẻ database** với các service khác (nguyên tắc Database per Service).
+    Mọi request từ client đều đi qua API Gateway trước khi đến service này.
+
+    ## Chức năng chính
+
+    - **CRUD bài viết**: Tạo, xem, sửa, xóa bài viết blog
+    - **Phân trang**: Hỗ trợ `page` và `limit` trên tất cả danh sách
+    - **Lọc**: Theo `category` (8 danh mục) và `authorId`
+    - **Tìm kiếm full-text**: Theo tiêu đề và tags (MongoDB text index)
+    - **Danh mục cố định**: technology, lifestyle, travel, food, health, education, entertainment, other
+    - **Enrich tác giả**: Gọi User Service (`GET /users/:id`) để bổ sung thông tin tác giả vào response
+
+    ## Xác thực
+
+    Các endpoint ghi (POST, PUT, DELETE) yêu cầu **JWT Bearer Token** trong header:
+    ```
+    Authorization: Bearer <token>
+    ```
+    Token được cấp bởi User Service sau khi đăng nhập. Service B tự xác thực token
+    bằng JWT_SECRET dùng chung — không ủy thác cho Gateway.
+
+    Quy tắc phân quyền:
+    - Chỉ **tác giả** mới được sửa hoặc xóa bài viết của mình (kiểm tra `authorId`)
+    - Bài viết chỉ hiển thị trong danh sách khi `published = true`
+
+    ## Tech Stack
+
+    | Thành phần | Công nghệ |
+    |---|---|
+    | Runtime | Node.js 20 |
+    | Framework | Express 4 |
+    | Database | MongoDB 7 (Mongoose ODM) |
+    | Auth | JWT (jsonwebtoken) |
+    | Container | Docker |
+
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:5002
+    description: Local development (qua Docker port mapping)
+
+paths:
+
+  # ─── Health ──────────────────────────────────────
+  /health:
+    get:
+      summary: Health check
+      description: Kiểm tra service đang hoạt động
+      operationId: healthCheck
+      tags: [Health]
+      responses:
+        '200':
+          description: Service đang hoạt động bình thường
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: post-service
+
+  # ─── Categories ──────────────────────────────────
+  /categories:
+    get:
+      summary: Lấy danh sách danh mục
+      description: Trả về danh sách cố định các danh mục bài viết
+      operationId: listCategories
+      tags: [Categories]
+      responses:
+        '200':
+          description: Danh sách danh mục
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+              example:
+                - id: technology
+                  name: Technology
+                  icon: 💻
+                - id: lifestyle
+                  name: Lifestyle
+                  icon: 🌿
+
+  # ─── Posts ───────────────────────────────────────
+  /posts:
+    get:
+      summary: Lấy danh sách bài viết
+      description: |
+        Trả về danh sách bài viết đã published, hỗ trợ phân trang và lọc.
+        Mỗi bài viết được enrich với thông tin tác giả từ User Service.
+      operationId: listPosts
+      tags: [Posts]
+      parameters:
+        - name: page
+          in: query
+          description: Số trang (bắt đầu từ 1)
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          description: Số bài viết mỗi trang
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+        - name: category
+          in: query
+          description: Lọc theo danh mục
+          schema:
+            type: string
+            enum: [technology, lifestyle, travel, food, health, education, entertainment, other]
+        - name: authorId
+          in: query
+          description: Lọc theo ID tác giả
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Tìm kiếm full-text theo tiêu đề và tags
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Danh sách bài viết thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostListResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      summary: Tạo bài viết mới
+      description: Tạo một bài viết mới. Yêu cầu xác thực JWT.
+      operationId: createPost
+      tags: [Posts]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostCreate'
+            example:
+              title: "Giới thiệu về Microservices"
+              content: "Microservices là một kiến trúc phần mềm..."
+              summary: "Tổng quan về kiến trúc microservices"
+              category: technology
+              tags: ["microservices", "architecture"]
+              coverImage: "https://example.com/image.jpg"
+      responses:
+        '201':
+          description: Tạo bài viết thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Post created successfully
+                  post:
+                    $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /posts/user/{userId}:
+    get:
+      summary: Lấy bài viết của một người dùng
+      description: |
+        Trả về danh sách bài viết đã published của một người dùng cụ thể.
+      operationId: getPostsByUser
+      tags: [Posts]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: ID của người dùng
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Danh sách bài viết của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostListResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /posts/{id}:
+    get:
+      summary: Lấy chi tiết một bài viết
+      description: Trả về thông tin đầy đủ của một bài viết, kèm thông tin tác giả.
+      operationId: getPost
+      tags: [Posts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: MongoDB ObjectId của bài viết
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Chi tiết bài viết
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    put:
+      summary: Cập nhật bài viết
+      description: |
+        Cập nhật nội dung bài viết. Chỉ tác giả mới được chỉnh sửa bài của mình.
+        Yêu cầu xác thực JWT.
+      operationId: updatePost
+      tags: [Posts]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: MongoDB ObjectId của bài viết
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostUpdate'
+      responses:
+        '200':
+          description: Cập nhật thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Post updated successfully
+                  post:
+                    $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      summary: Xóa bài viết
+      description: |
+        Xóa vĩnh viễn một bài viết. Chỉ tác giả mới được xóa bài của mình.
+        Yêu cầu xác thực JWT.
+      operationId: deletePost
+      tags: [Posts]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: MongoDB ObjectId của bài viết
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Xóa thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Post deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+# ─── Components ──────────────────────────────────
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token nhận được sau khi đăng nhập qua User Service
+
+  responses:
+    Unauthorized:
+      description: Không có token hoặc token không hợp lệ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Access denied. No token provided.
+    Forbidden:
+      description: Không có quyền thực hiện hành động này
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: You can only edit your own posts
+    NotFound:
+      description: Không tìm thấy tài nguyên
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Post not found
+    ValidationError:
+      description: Dữ liệu đầu vào không hợp lệ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Title is required
+    InternalError:
+      description: Lỗi server nội bộ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Internal server error
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+          example: technology
+        name:
+          type: string
+          example: Technology
+        icon:
+          type: string
+          example: 💻
+
+    Author:
+      type: object
+      description: Thông tin tác giả được enrich từ User Service
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        avatar:
+          type: string
+        bio:
+          type: string
+
+    Post:
+      type: object
+      properties:
+        id:
+          type: string
+          description: MongoDB ObjectId
+          example: 6614a1f2c3d4e5b6f7a8b9c0
+        title:
+          type: string
+          maxLength: 200
+          example: Giới thiệu về Microservices
+        content:
+          type: string
+          example: Microservices là một kiến trúc phần mềm...
+        summary:
+          type: string
+          maxLength: 500
+          example: Tổng quan về kiến trúc microservices
+        authorId:
+          type: string
+          description: ID của tác giả
+        author:
+          $ref: '#/components/schemas/Author'
+        category:
+          type: string
+          enum: [technology, lifestyle, travel, food, health, education, entertainment, other]
+          example: technology
+        tags:
+          type: array
+          items:
+            type: string
+          example: ["microservices", "architecture"]
+        coverImage:
+          type: string
+          example: https://example.com/cover.jpg
+        published:
+          type: boolean
+          default: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PostCreate:
+      type: object
+      required: [title, content]
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          example: Tiêu đề bài viết
+        content:
+          type: string
+          example: Nội dung bài viết...
+        summary:
+          type: string
+          maxLength: 500
+          description: Tóm tắt. Nếu không cung cấp sẽ lấy 200 ký tự đầu của content.
+        category:
+          type: string
+          enum: [technology, lifestyle, travel, food, health, education, entertainment, other]
+          default: other
+        tags:
+          type: array
+          items:
+            type: string
+        coverImage:
+          type: string
+
+    PostUpdate:
+      type: object
+      description: Tất cả các trường đều là tuỳ chọn khi cập nhật
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        content:
+          type: string
+        summary:
+          type: string
+          maxLength: 500
+        category:
+          type: string
+          enum: [technology, lifestyle, travel, food, health, education, entertainment, other]
+        tags:
+          type: array
+          items:
+            type: string
+        coverImage:
+          type: string
+        published:
+          type: boolean
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        total:
+          type: integer
+          example: 42
+        totalPages:
+          type: integer
+          example: 5
+
+    PostListResponse:
+      type: object
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Post'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
