@@ -2,9 +2,11 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> Hệ thống Blog Platform xây dựng theo kiến trúc Microservices với Domain-Driven Design (DDD). Cho phép người dùng đăng ký, đăng nhập, viết bài blog, bình luận và tương tác xã hội.
+> Hệ thống Nền tảng Blog (Blog Platform) cho phép người dùng đăng ký, đăng nhập, viết bài blog, bình luận và tương tác với bài viết của người khác.
+> 
+> Giải pháp được triển khai theo kiến trúc Microservices dựa trên phương pháp Domain-Driven Design (DDD). Hệ thống phân rã thành 3 dịch vụ tự chủ (User Service, Post Service, Comment Service) phối hợp qua API Gateway. Mỗi dịch vụ sở hữu tầng lưu dữ liệu độc lập, giúp đảm bảo sự gắn kết lỏng, tăng cường khả năng mở rộng và dễ dàng bảo trì.
 
-> **Lần đầu sử dụng?** Xem [`GETTING_STARTED.md`](GETTING_STARTED.md) để biết hướng dẫn cài đặt và quy trình workflow.
+> **New to this repo?** See [`GETTING_STARTED.md`](GETTING_STARTED.md) for setup instructions and workflow guide.
 
 ---
 
