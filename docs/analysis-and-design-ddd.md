@@ -288,7 +288,7 @@ flowchart TD
     B -->|/auth/register| C1["Xác thực đầu vào"]
     B -->|/auth/login| C2["Xác thực thông tin đăng nhập"]
     B -->|/users/me| C3{JWT hợp lệ?}
-    B -->|/users/{id}| C4["Truy vấn công khai"]
+    B -->|/users/:id| C4["Truy vấn công khai"]
     
     C1 --> D1{Email/username tồn tại?}
     D1 -->|Có| E1["Trả về 400"]
@@ -321,9 +321,9 @@ flowchart TD
     A["Nhận Request"] --> B{Điểm cuối & Phương thức?}
     B -->|GET /posts| C1["Truy vấn danh sách"]
     B -->|POST /posts| C2{JWT hợp lệ?}
-    B -->|GET /posts/{id}| C3["Truy vấn theo ID"]
-    B -->|PUT /posts/{id}| C4{JWT hợp lệ?}
-    B -->|DELETE /posts/{id}| C5{JWT hợp lệ?}
+    B -->|GET /posts/:id| C3["Truy vấn theo ID"]
+    B -->|PUT /posts/:id| C4{JWT hợp lệ?}
+    B -->|DELETE /posts/:id| C5{JWT hợp lệ?}
     
     C1 --> D1["Áp dụng phân trang & bộ lọc"]
     D1 --> E1["Truy vấn Post DB"]
@@ -359,11 +359,11 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["Nhận Request"] --> B{Điểm cuối & Phương thức?}
-    B -->|GET /posts/{postId}/comments| C1["Truy vấn danh sách"]
-    B -->|POST /posts/{postId}/comments| C2{JWT hợp lệ?}
-    B -->|DELETE /comments/{id}| C3{JWT hợp lệ?}
-    B -->|POST /posts/{postId}/like| C4{JWT hợp lệ?}
-    B -->|GET /posts/{postId}/stats| C5["Truy vấn thống kê"]
+    B -->|GET /posts/:postId/comments| C1["Truy vấn danh sách"]
+    B -->|POST /posts/:postId/comments| C2{JWT hợp lệ?}
+    B -->|DELETE /comments/:id| C3{JWT hợp lệ?}
+    B -->|POST /posts/:postId/like| C4{JWT hợp lệ?}
+    B -->|GET /posts/:postId/stats| C5["Truy vấn thống kê"]
     
     C1 --> D1["Truy vấn theo postId"]
     D1 --> E1["Áp dụng phân trang"]

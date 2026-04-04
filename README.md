@@ -14,9 +14,9 @@
 
 | Name | Student ID | Role | Contribution |
 |------|------------|------|-------------|
-| Nguyễn Văn Đạt | B22DCC199 | Service A — User & Authentication | Thiết kế và xây dựng User Service: đăng ký, đăng nhập, xác thực JWT, quản lý hồ sơ |
-| Dương Tuấn Điệp | B22DCCN212 | Service B — Post Management | Thiết kế và xây dựng Post Service: CRUD bài viết, danh mục, tìm kiếm, phân trang |
-| Lê Đăng Ninh | B22DCCN572 | Service C — Comment & Interaction | Thiết kế và xây dựng Comment Service: bình luận, like/unlike, thống kê tương tác |
+| Nguyễn Văn Đạt | B22DCC199 | User Service | Thiết kế và xây dựng User Service: đăng ký, đăng nhập, xác thực JWT, quản lý hồ sơ |
+| Dương Tuấn Điệp | B22DCCN212 | Post Service | Thiết kế và xây dựng Post Service: CRUD bài viết, danh mục, tìm kiếm, phân trang |
+| Lê Đăng Ninh | B22DCCN572 | Comment Service | Thiết kế và xây dựng Comment Service: bình luận, like/unlike, thống kê tương tác |
 
 ---
 
@@ -29,9 +29,9 @@ Hệ thống Blog Platform tự động hóa quy trình xuất bản và tương
 - **Quản lý hồ sơ** — Cập nhật thông tin cá nhân
 
 Hệ thống được chia thành 3 Microservices độc lập, mỗi cái quản lý một Bounded Context:
-- **Service A (User Service)** — Quản lý người dùng, đăng ký, đăng nhập, xác thực
-- **Service B (Post Service)** — Quản lý bài viết, danh mục, tìm kiếm, phân trang
-- **Service C (Comment Service)** — Quản lý bình luận, like/unlike, thống kê tương tác
+- **User Service** — Quản lý người dùng, đăng ký, đăng nhập, xác thực
+- **Post Service** — Quản lý bài viết, danh mục, tìm kiếm, phân trang
+- **Comment Service** — Quản lý bình luận, like/unlike, thống kê tương tác
 
 ---
 
@@ -41,9 +41,9 @@ Hệ thống được chia thành 3 Microservices độc lập, mỗi cái quả
 graph LR
     U["User"] --> FE["Frontend :3000"]
     FE --> GW["API Gateway :8080"]
-    GW --> SA["Service A :5001"]
-    GW --> SB["Service B :5002"]
-    GW --> SC["Service C :5003"]
+    GW --> SA["User Service :5001"]
+    GW --> SB["Post Service :5002"]
+    GW --> SC["Comment Service :5003"]
     SA --> DB1["MongoDB - userdb"]
     SB --> DB2["MongoDB - postdb"]
     SC --> DB3["MongoDB - commentdb"]
@@ -55,9 +55,9 @@ graph LR
 |-----------|----------------|------------|------|
 | **Frontend** | Giao diện người dùng | React 18 + Vite + Nginx | 3000 |
 | **Gateway** | Định tuyến request đến các service | Express 4 + Node.js 20 | 8080 |
-| **Service A** | Quản lý người dùng & xác thực | Express 4 + MongoDB 7 | 5001 |
-| **Service B** | Quản lý bài viết blog | Express 4 + MongoDB 7 | 5002 |
-| **Service C** | Quản lý bình luận & tương tác | Express 4 + MongoDB 7 | 5003 |
+| **User Service** | Quản lý người dùng & xác thực | Express 4 + MongoDB 7 | 5001 |
+| **Post Service** | Quản lý bài viết blog | Express 4 + MongoDB 7 | 5002 |
+| **Comment Service** | Quản lý bình luận & tương tác | Express 4 + MongoDB 7 | 5003 |
 
 > Full documentation: [`docs/architecture.md`](docs/architecture.md) · [`docs/analysis-and-design-ddd.md`](docs/analysis-and-design-ddd.md)
 
@@ -79,9 +79,9 @@ docker compose up --build
 
 ```bash
 curl http://localhost:8080/health   # Gateway
-curl http://localhost:5001/health   # Service A (User)
-curl http://localhost:5002/health   # Service B (Post)
-curl http://localhost:5003/health   # Service C (Comment)
+curl http://localhost:5001/health   # User Service
+curl http://localhost:5002/health   # Post Service
+curl http://localhost:5003/health   # Comment Service
 ```
 
 ---
